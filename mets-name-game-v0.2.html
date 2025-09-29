@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2025 Mets Pitchers Name Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin: 0 25%;
+      background-color: #002d72; /* Mets blue */
+      color: #ff5910; /* Mets orange */
+    }
+    h1, h2, p {
+      color: #ff5910;
+    }
+    .grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 20px;
+    }
+    .name-box {
+      border: 1px solid #ff5910;
+      padding: 5px 10px;
+      margin: 5px;
+      min-width: 120px;
+      text-align: center;
+      border-radius: 5px;
+      background-color: #fff;
+      color: #002d72;
+    }
+    #inputArea {
+      margin: 20px;
+    }
+    #endScreen {
+      display: none;
+      margin-top: 20px;
+    }
+    button {
+      margin: 5px;
+      padding: 10px 15px;
+      background-color: #ff5910;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #e84e0c;
+    }
+        /* ------------------ game counters & messages ------------------ */
+    .stats-row { margin-top: 12px; color: #ffffff; }
+    #counters { font-weight: 700; color: #ffffff; margin-bottom: 6px; }
+    #message { font-size: 1.05em; min-height: 1.2em; margin-top: 6px; }
+    .msg-good { color: #2e7d32; /* green for correct */ }
+    .msg-bad  { color: #ffd54f; /* yellow/orange for try-again */ }
+    /* ------------------------------------------------------------- */
+    img.logo {
+      width: 100px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <img src="https://upload.wikimedia.org/wikipedia/en/7/7b/New_York_Mets.svg" alt="Mets Logo" class="logo">
+  <h1>Mets Pitchers Name Game</h1>
+  <p>The 2025 Mets used an MLB-record 46 pitchers on their way to not quite making the postseason. How many can you name? (List includes everyone who threw at least one pitch, including position players.)</p>
+
+  <div id="inputArea">
+    <input id="guessBox" list="pitchers" placeholder="Type a pitcher's name..." autofocus>
+
+    <datalist id="pitchers"></datalist>
+    <button id="guessButton">Guess</button>
+    <button id="giveUpButton">I give up</button>
+  </div>
+  <!-- Game stats and message -->
+  <div id="statsRow" class="stats-row">
+    <div id="counters">
+      Total guesses: <span id="total">0</span> |
+      Correct: <span id="correct">0</span> |
+      Wrong: <span id="wrong">0</span> |
+      Time: <span id="timer">00:00</span>
+    </div>
+    <div id="message" aria-live="polite" class=""></div>
+  </div>
+
+  <div class="grid" id="answers"></div>
+
+  <div id="endScreen">
+    <h2>Game Over!</h2>
+    <p id="stats"></p>
+  </div>
+
+  <script>
+    // Mets pitcher list (unchanged)
+    const metsPitchers = ["David Peterson","Clay Holmes","Kodai Senga","Griffin Canning","Tylor Megill","Sean Manaea","Edwin Díaz","Huascar Brazobán","Reed Garrett","Ryne Stanek","José Buttó","Nolan McLean","Frankie Montas","Max Kranick","Brandon Waddell","Tyler Rogers","Paul Blackburn","Justin Hagenman","Brooks Raley","Gregory Soto","Ryan Helsley","Jonah Tong","Chris Devenski","Brandon Sproat","José Castillo","Blade Tidwell","Rico Garcia","Kevin Herget","A.J. Minter","Richard Lovelady","Dedniel Núñez","Austin Warren","Danny Young","Génesis Cabrera","Justin Garza","Alex Carrillo","Ty Adcock","José Ureña","Tyler Zuber","Zach Pop","Dom Hamel","Travis Jankowski","Luis Torrens","Colin Poche","Jonathan Pintaro","Jared Young"];
+
+    // All MLB pitchers list (deduplicated) - truncated here for brevity, but should include full deduplicated list
+    const allPitchers = [...new Set([        "Garrett Crochet", "Logan Webb", "Cristopher Sánchez", "Max Fried", "Tarik Skubal", "Kevin Gausman", "Carlos Rodón", "Zac Gallen", "Paul Skenes", "Bryan Woo", "Hunter Brown", "Framber Valdez", "Merrill Kelly", "Merrill Kelly", "Merrill Kelly", "Jesús Luzardo", "Tanner Bibee", "Robbie Ray", "Zack Littell", "Zack Littell", "Zack Littell", "Nick Pivetta", "Luis Castillo", "Sonny Gray", "Matthew Boyd", "Yusei Kikuchi", "Freddy Peralta", "Jake Irvin", "Jacob deGrom", "Mitch Keller", "Brandon Pfaadt", "Jeffrey Springs", "Chris Bassitt", "Dean Kremer", "José Soriano", "David Peterson", "Dylan Cease", "Sandy Alcantara", "Ryan Pepiot", "Gavin Williams", "Yoshinobu Yamamoto", "Michael Wacha", "Shane Baz", "Brady Singer", "José Berríos", "Joe Ryan", "Nick Martinez", "Andre Pallante", "Mitchell Parker", "Luis Severino", "Brayan Bello", "Andrew Abbott", "Jack Flaherty", "MacKenzie Gore", "Kyle Hendricks", "Clay Holmes", "Will Warren", "Kyle Freeland", "Bryce Elder", "Ryne Nelson", "Colin Rea", "Chris Paddack", "Chris Paddack", "Chris Paddack", "Ranger Suárez", "Tomoyuki Sugano", "Logan Allen", "Quinn Priester", "Matthew Liberatore", "Patrick Corbin", "Miles Mikolas", "Zack Wheeler", "Nick Lodolo", "Eduardo Rodríguez", "Drew Rasmussen", "Justin Verlander", "Seth Lugo", "Lucas Giolito", "Jack Leiter", "Casey Mize", "Taj Bradley", "Taj Bradley", "Taj Bradley", "Erick Fedde", "Erick Fedde", "Erick Fedde", "Erick Fedde", "Charlie Morton", "Charlie Morton", "Charlie Morton", "Bailey Ober", "Shane Smith", "Shota Imanaga", "Davis Martin", "Tyler Anderson", "Michael Lorenzen", "Noah Cameron", "Edward Cabrera", "Randy Vásquez", "Dustin May", "Dustin May", "Dustin May", "Jose Quintana", "Sean Burke", "Nathan Eovaldi", "JP Sears", "JP Sears", "JP Sears", "Antonio Senzatela", "Slade Cecconi", "Brad Lord", "Logan Gilbert", "Bailey Falter", "Bailey Falter", "Bailey Falter", "Jameson Taillon", "Germán Márquez", "George Kirby", "Walker Buehler", "Walker Buehler", "Walker Buehler", "Taijuan Walker", "Andrew Heaney", "Chris Sale", "Spencer Strider", "Adrian Houser", "Adrian Houser", "Adrian Houser", "Chad Patrick", "Cade Horton", "Cal Quantrill", "Cal Quantrill", "Cal Quantrill", "Kris Bubic", "Grant Holmes", "Kodai Senga", "Stephen Kolek", "Stephen Kolek", "Stephen Kolek", "Jack Kochanowicz", "Spencer Schwellenbach", "Hunter Greene", "Clayton Kershaw", "Cade Povich", "Trevor Rogers", "Landen Roupp", "Ben Brown", "Janson Junk", "Simeon Woods Richardson", "Jonathan Cannon", "Aaron Civale", "Aaron Civale", "Aaron Civale", "Aaron Civale", "Aaron Civale", "Ryan Gusto", "Ryan Gusto", "Ryan Gusto", "Eric Lauer", "Mike Vasil", "Chase Dollander", "Carmen Mlodzinski", "Tyler Alexander", "Tyler Alexander", "Tyler Alexander", "Mike Burrows", "Joey Wentz", "Joey Wentz", "Joey Wentz", "Joey Wentz", "Joey Wentz", "Jacob Lopez", "Sean Newcomb", "Sean Newcomb", "Sean Newcomb", "Michael McGreevy", "Eury Pérez", "Joey Cantillo", "Luis Ortiz", "Michael Soroka", "Michael Soroka", "Michael Soroka", "Tyler Glasnow", "J.T. Ginn", "Bryce Miller", "Keider Montero", "Aaron Nola", "Emerson Hancock", "Kyle Leahy", "Max Scherzer", "Trevor Williams", "Tyler Mahle", "Mitch Spence", "Valente Bellozo", "Jimmy Herget", "Colton Gordon", "Jacob Latz", "Zebby Matthews", "Clarke Schmidt", "Spencer Bivens", "Logan Evans", "Ben Casparius", "Eduard Bazardo", "Griffin Canning", "Tyler Holton", "Ryan Bergert", "Ryan Bergert", "Ryan Bergert", "Osvaldo Bido", "Pablo López", "Jack Dreyer", "Tanner Gordon", "Tyler Phillips", "Steven Matz", "Steven Matz", "Steven Matz", "Carlos Vargas", "Tyler Rogers", "Tyler Rogers", "Tyler Rogers", "Jose A. Ferrer", "Edwin Uceta", "Abner Uribe", "Adrián Morejón", "Jason Alexander", "Jason Alexander", "Jason Alexander", "Jackson Rutledge", "Emmet Sheehan", "Shawn Armstrong", "Jeremiah Estrada", "Cade Smith", "Tony Santillan", "Zach Eflin", "Yariel Rodríguez", "Steven Okert", "Garrett Whitlock", "Michael King", "Wandy Peralta", "Tyler Kinley", "Tyler Kinley", "Tyler Kinley", "Lake Bachar", "Ronny Henriquez", "Cole Sands", "Louis Varland", "Louis Varland", "Louis Varland", "Bryan Abreu", "Jhoan Duran", "Jhoan Duran", "Jhoan Duran", "Reese Olson", "Robert Suarez", "Brandon Eisert", "Dylan Lee", "Tylor Megill", "Dennis Santana", "Grant Anderson", "Brad Keller", "Hoby Milner", "Brent Suter", "Scott Barlow", "Bryan King", "Bryan Baker", "Bryan Baker", "Bryan Baker", "Jordan Hicks", "Jordan Hicks", "Jordan Hicks", "Yu Darvish", "Will Vest", "Tanner Banks", "Jakob Junis", "Brendon Little", "José Buttó", "José Buttó", "José Buttó", "Tim Hill", "Jeff Hoffman", "Cam Schlittler", "Hayden Birdsong", "Emilio Pagán", "Jason Adam", "Braxton Ashcraft", "Hunter Gaddis", "Raisel Iglesias", "Daniel Lynch IV", "Carlos Estévez", "Jared Koenig", "Griffin Jax", "Griffin Jax", "Griffin Jax", "Aaron Ashby", "Max Meyer", "Greg Weissert", "Brandon Woodruff", "Justin Wrobleski", "Corbin Burnes", "Kumar Rocker", "Camilo Doval", "Camilo Doval", "Camilo Doval", "Bowden Francis", "Ryan Yarbrough", "Enyel De Los Santos", "Enyel De Los Santos", "Enyel De Los Santos", "Reid Detmers", "Jacob Misiorowski", "Justin Sterner", "Graham Ashcraft", "Robert Garcia", "Anthony Banda", "Jordan Leasure", "Luke Weaver", "Ángel Zerpa", "Edwin Díaz", "Jacob Webb", "Caleb Ferguson", "Caleb Ferguson", "Caleb Ferguson", "John Schreiber", "Kolby Allard", "Hogan Harris", "Keegan Akin", "Lucas Erceg", "Tommy Kahnle", "Andrés Muñoz", "Blake Snell", "Matt Strahm", "Huascar Brazobán", "Hunter Dobbins", "Yuki Matsui", "JoJo Romero", "Seranthony Domínguez", "Seranthony Domínguez", "Seranthony Domínguez", "Brock Burke", "Brant Hurter", "Aroldis Chapman", "Garrett Cleavinger", "Phil Maton", "Phil Maton", "Phil Maton", "Brenan Hanifee", "Gabe Speier", "Justin Topa", "Ryan Walker", "Devin Williams", "David Bednar", "David Bednar", "David Bednar", "Pete Fairbanks", "Juan Mejia", "Mason Miller", "Mason Miller", "Mason Miller", "Sean Manaea", "Rafael Montero", "Rafael Montero", "Rafael Montero", "Rafael Montero", "Rafael Montero", "Angel Chivilli", "Calvin Faucher", "Orion Kerkering", "Alex Vesia", "Kenley Jansen", "Pierce Johnson", "Matt Svanson", "Gregory Soto", "Gregory Soto", "Gregory Soto", "Austin Gomber", "Brandon Young", "Cole Ragans", "Yennier Cano", "Caleb Thielbar", "Yoendrys Gómez", "Yoendrys Gómez", "Yoendrys Gómez", "Yoendrys Gómez", "Yoendrys Gómez", "Jalen Beeks", "Tyler Ferguson", "Hurston Waldrep", "Martín Pérez", "Nick Mears", "Reed Garrett", "Jake Bird", "Jake Bird", "Jake Bird", "Luis García", "Luis García", "Luis García", "Luis García", "Luis García", "Bradley Blalock", "Tanner Scott", "Ryne Stanek", "Steven Wilson", "Ryan Zeferjahn", "Ryan Helsley", "Ryan Helsley", "Ryan Helsley", "Tristan Beck", "Kyle Finnegan", "Kyle Finnegan", "Kyle Finnegan", "Aaron Bummer", "Taylor Clarke", "Jorge Alcala", "Jorge Alcala", "Jorge Alcala", "Jorge Alcala", "Jorge Alcala", "Ian Seymour", "Brandon Walter", "David Festa", "Cade Gibson", "José Ureña", "José Ureña", "José Ureña", "José Ureña", "José Ureña", "José Ureña", "José Ureña", "José Ureña", "Josh Hader", "Cole Henry", "Lance McCullers Jr.", "Luis Gil", "Andrew Kittredge", "Andrew Kittredge", "Andrew Kittredge", "Brennan Bernardino", "Daniel Palencia", "Matt Festa", "Joe Ross", "Randy Rodríguez", "Bennett Sousa", "Anthony Bender", "Victor Vodnik", "Taylor Rogers", "Taylor Rogers", "Taylor Rogers", "Mason Fluharty", "Jackson Jobe", "Ronel Blanco", "Braydon Fisher", "Luke Jackson", "Luke Jackson", "Luke Jackson", "Luke Jackson", "Justin Wilson", "Tyler Gilbert", "Casey Legumina", "Mark Leiter Jr.", "Tobias Myers", "Emmanuel Clase", "Drew Pomeranz", "Bryse Wilson", "Joe Boyle", "Riley O'Brien", "Shohei Ohtani", "Fernando Cruz", "Isaac Mattson", "Matt Brash", "Dietrich Enns", "Dietrich Enns", "Dietrich Enns", "Lou Trivino", "Lou Trivino", "Lou Trivino", "Lou Trivino", "Trevor Megill", "Mason Montgomery", "David Morgan", "Kaleb Ort", "Shelby Miller", "Shelby Miller", "Shelby Miller", "Carlos Carrasco", "Carlos Carrasco", "Carlos Carrasco", "John King", "Richard Fitts", "Cade Cavalli", "Mason Englert", "Ben Lively", "Steven Cruz", "AJ Smith-Shawver", "Scott Blewett", "Scott Blewett", "Scott Blewett", "Scott Blewett", "Scott Blewett", "Luis Morales", "Connor Brogdon", "Chris Flexen", "Chad Green", "Tanner Houck", "Chase Shugart", "Caleb Boushley", "Carlos Hernández", "Carlos Hernández", "Carlos Hernández", "Carlos Hernández", "Carlos Hernández", "Jonathan Bowlan", "Gordon Graceffo", "Kyle Hart", "Nolan McLean", "Jordan Romano", "Ryan Rolison", "Trent Thornton", "Troy Melton", "Danny Coulombe", "Danny Coulombe", "Danny Coulombe", "Chase Burns", "Tim Herrin", "Chris Martin", "Eric Orze", "Cole Winn", "Ryan Pressly", "Kirby Yates", "Génesis Cabrera", "Génesis Cabrera", "Génesis Cabrera", "Génesis Cabrera", "Génesis Cabrera", "Génesis Cabrera", "Ryan Thompson", "Elvis Alvarado", "Ian Hamilton", "Seth Halvorsen", "Sam Long", "Kody Funderburk", "Max Lazar", "Marcus Stroman", "Anthony DeSclafani", "Landon Knack", "Frankie Montas", "Jack Perkins", "Michael Kelly", "Joey Lucchesi", "Ryan Weathers", "DL Hall", "Kevin Kelly", "Lyon Richardson", "Brock Stewart", "Brock Stewart", "Brock Stewart", "Chase Lee", "Daysbel Hernández", "Cristian Javier", "Max Kranick", "Paul Blackburn", "Paul Blackburn", "Paul Blackburn", "Shinnosuke Ogasawara", "Jake Woodford", "Tony Gonsolin", "Carson Seymour", "John Curtiss", "Yerry De los Santos", "George Soriano", "Grant Taylor", "Spencer Arrighetti", "Shane Bieber", "Kyle Nicolas", "Johan Oviedo", "Roki Sasaki", "Ryan Borucki", "Ryan Borucki", "Ryan Borucki", "Félix Bautista", "Parker Messick", "Carson Palmquist", "Nestor Cortes", "Nestor Cortes", "Nestor Cortes", "Thomas Hatch", "Thomas Hatch", "Thomas Hatch", "Dylan Dodd", "Shawn Dubin", "Shawn Dubin", "Shawn Dubin", "Andrew Chafin", "Andrew Chafin", "Andrew Chafin", "José Fermín", "Alek Jacob", "Justin Slaten", "Porter Hodge", "Juan Morillo", "Mick Abel", "Mick Abel", "Mick Abel", "Zack Kelly", "Kyle Harrison", "Kyle Harrison", "Kyle Harrison", "Gunnar Hoglund", "Anthony Molina", "Yohan Ramírez", "Hayden Wesneski", "Rico Garcia", "Rico Garcia", "Rico Garcia", "Rico Garcia", "Rico Garcia", "Travis Adams", "Javier Assad", "Sawyer Gipson-Long", "Brandon Waddell", "Nabil Crismatt", "Nic Enright", "Matt Gage", "Matt Gage", "Matt Gage", "Ryan Feltner", "Manuel Rodríguez", "Cam Booser", "Adam Mazur", "Erik Miller", "Tommy Nance", "José Castillo", "José Castillo", "José Castillo", "José Castillo", "José Castillo", "José Castillo", "José Castillo", "Zach Agnos", "Jonathan Loáisiga", "Chris Murphy", "Matt Sauer", "Kai-Wei Teng", "Carson Fulmer", "Dan Altavilla", "Eduardo Salazar", "Josh Simpson", "JT Brubaker", "JT Brubaker", "JT Brubaker", "Ryan Fernandez", "AJ Blubaugh", "Kyle Bradish", "Andrew Saalfrank", "Konnor Pilkington", "Erik Sabrowski", "Tayler Scott", "Tayler Scott", "Tayler Scott", "Pierson Ohl", "Sean Reynolds", "Jaden Hill", "Héctor Neris", "Héctor Neris", "Héctor Neris", "Héctor Neris", "Héctor Neris", "Collin Snider", "José Alvarado", "Ryan Brasier", "Connor Gillispie", "Grant Wolfram", "Bubba Chandler", "Kevin Ginkel", "Colin Holderman", "Kyle Backhus", "Caden Dana", "Ian Gibaut", "Logan Henderson", "Kade Strowd", "Anthony Veneziano", "Anthony Veneziano", "Anthony Veneziano", "Clayton Beeter", "Clayton Beeter", "Clayton Beeter", "Matt Bowman", "Jorge López", "Paxton Schultz", "Blake Treinen", "Joel Payamps", "Joel Payamps", "Joel Payamps", "Easton Lucas", "Orlando Ribalta", "Justin Hagenman", "PJ Poulin", "Andrew Alvarez", "Carson Whisenhunt", "John Brebbia", "John Brebbia", "John Brebbia", "Zach Brzykcy", "Brent Headrick", "Grant Holman", "Brooks Raley", "Michael Tonkin", "McCade Brown", "Justin Steele", "Connor Phillips", "Beau Brieske", "Hunter Strickland", "Cionel Pérez", "Tyler Wells", "Rob Zastryzny", "Austin Cox", "Yimi García", "Andre Granillo", "Luis Mey", "Chris Stratton", "Chris Stratton", "Chris Stratton", "Bryce Jarvis", "Cole Sulser", "Dane Dunning", "Dane Dunning", "Dane Dunning", "Wikelman González", "Joel Peguero", "Elvin Rodríguez", "Elvin Rodríguez", "Elvin Rodríguez", "Mitch Farris", "Jesús Tinoco", "Chris Roycroft", "Julian Merryweather", "Jonah Tong", "Sam Bachman", "Jake Eder", "Yaramil Hiraldo", "Sam Moll", "José Suarez", "Luis Curvelo", "Edgardo Henriquez", "Corbin Martin", "Paul Sewald", "Paul Sewald", "Paul Sewald", "Hunter Stratton", "Hunter Stratton", "Hunter Stratton", "Brooks Kriske", "Brooks Kriske", "Brooks Kriske", "Cooper Criswell", "Kendall Graveman", "Scott Alexander", "Scott Alexander", "Scott Alexander", "Casey Lawrence", "Casey Lawrence", "Casey Lawrence", "Alexis Díaz", "Alexis Díaz", "Alexis Díaz", "Alexis Díaz", "Evan Sisk", "Evan Sisk", "Evan Sisk", "Luis Guerrero", "Michael Petersen", "Michael Petersen", "Michael Petersen", "Jackson Kowar", "Víctor Mederos", "Noah Murdock", "Mason Barnett", "Chris Devenski", "Fraser Ellard", "Justin Lawrence", "Dauri Moreta", "Luis Peralta", "Nick Sandlin", "José Ruiz", "José Ruiz", "José Ruiz", "Brandon Sproat", "T.J. McFarland", "David Robertson", "Jared Shuster", "Tim Mayza", "Tim Mayza", "Tim Mayza", "Justin Martínez", "Payton Tolle", "Hunter Bigge", "Sean Hjelle", "Blade Tidwell", "Bryan Hudson", "Bryan Hudson", "Bryan Hudson", "Nick Anderson", "Ryan Johnson", "Easton McGee", "Nate Pearson", "Connelly Early", "Andry Lara", "Jon Gray", "Liam Hendriks", "Brandyn Garcia", "Brandyn Garcia", "Brandyn Garcia", "Tayler Saucedo", "Carson Spiers", "Juan Burgos", "Juan Burgos", "Juan Burgos", "Didier Fuentes", "Daniel Robert", "Dylan Smith", "Scott McGough", "Scott McGough", "Scott McGough", "Justin Bruihl", "Seth Johnson", "Zak Kent", "Will Klein", "Penn Murfee", "Roansy Contreras", "Roansy Contreras", "Roansy Contreras", "Eduarniel Núñez", "Eduarniel Núñez", "Eduarniel Núñez", "Kyle Gibson", "Taylor Rashi", "Lucas Sims", "Luis Contreras", "Wade Miley", "Colin Selby", "Kevin Herget", "Kevin Herget", "Kevin Herget", "Tyler Zuber", "Tyler Zuber", "Tyler Zuber", "Ryan Loutos", "Ryan Loutos", "Ryan Loutos", "Forrest Whitley", "Forrest Whitley", "Forrest Whitley", "Luinder Avila", "Dugan Darnell", "Albert Suárez", "Josh Winckowski", "Richard Lovelady", "Richard Lovelady", "Richard Lovelady", "Shaun Anderson", "Bailey Horn", "Jordan Wicks", "Joey Estes", "Michael Kopech", "A.J. Minter", "Roddery Muñoz", "Erasmo Ramírez", "Alan Rangel", "Craig Kimbrel", "Craig Kimbrel", "Craig Kimbrel", "Andrew Hoffmann", "Andrew Hoffmann", "Andrew Hoffmann", "Noah Davis", "Noah Davis", "Noah Davis", "Ben Bowden", "Scott Effross", "Hunter Harvey", "Nick Hernandez", "Ron Marinaccio", "Garrett McDaniels", "Mason Thompson", "Logan VanWey", "Luarbert Árias", "Sean Guenther", "Connor Seabold", "Connor Seabold", "Connor Seabold", "Davis Daniel", "Zach Maxwell", "Chase Silseth", "Robert Stephenson", "Keaton Winn", "Joe Mantiply", "Dedniel Núñez", "Sammy Peralta", "Michael Darrell-Hicks", "Michael Darrell-Hicks", "Michael Darrell-Hicks", "Ian Anderson", "Brady Basso", "Gavin Hollowell", "Jayden Murray", "Javier Sanoja", "Austin Warren", "Allan Winans", "Colin Poche", "Colin Poche", "Colin Poche", "Elvis Peguero", "Elvis Peguero", "Elvis Peguero", "Sam Aldegheri", "Rich Hill", "José Leclerc", "Ethan Roberts", "Trey Yesavage", "Tom Harrington", "Chayce McDermott", "Craig Yoho", "Sauryn Lao", "Sauryn Lao", "Sauryn Lao", "Brian Van Belle", "Danny Young", "Paul Gervase", "Paul Gervase", "Paul Gervase", "Jacob Barnes", "Jesse Chavez", "Gerson Garabito", "Bryan Hoeing", "Kenta Maeda", "Trevor McDonald", "A.J. Puk", "Isaiah Campbell", "Luis Garcia", "Tanner Rainey", "Tanner Rainey", "Tanner Rainey", "Joe Rock", "Carlos Rodríguez", "Lázaro Estrada", "Eli Morgan", "Freddy Tarnok", "Yosver Zulueta", "Luis Castillo", "Logan Gillaspie", "Cody Laweryson", "Gregory Santos", "Owen White", "Justin Garza", "Tommy Henry", "Joe La Sorsa", "Seth Martinez", "Cristian Mena", "Cam Sanders", "Troy Taylor", "Zach Pop", "Zach Pop", "Zach Pop", "Tyler Matzek", "Wander Suero", "Dillon Tate", "Spencer Turnbull", "Jonah Bride", "Miguel Castro", "Anthony Maldonado", "Chase Petty", "Luke Williams", "Bruce Zimmermann", "Carl Edwards Jr.", "Carl Edwards Jr.", "Carl Edwards Jr.", "Mike Clevinger", "Triston McKenzie", "Evan Phillips", "Michael Fulmer", "Michael Fulmer", "Michael Fulmer", "Trevor Richards", "Trevor Richards", "Trevor Richards", "Nick Burdi", "Randy Dobnak", "Kiké Hernández", "Darren McCaughan", "Michel Otañez", "Bradgley Rodríguez", "Erik Swanson", "Connor Thomas", "Jake Bauers", "Jesse Hahn", "Reynaldo López", "Bobby Miller", "Miguel Rojas", "Josh Walker", "Alex Carrillo", "Marc Church", "Matt Waldron", "Codi Heuer", "Codi Heuer", "Codi Heuer", "Joey Gerber", "Ben Joyce", "Anthony Misiewicz", "Luis Vázquez", "Jordan Weems", "Mason Black", "Tom Cosgrove", "Christian Koss", "Jovani Morán", "Kevin Newman", "Doug Nikhazy", "Julian Fernández", "Julian Fernández", "Julian Fernández", "J.P. Feyereisen", "J.P. Feyereisen", "J.P. Feyereisen", "Jon Berti", "Omar Cruz", "Patrick Monteverde", "Rolddy Muñoz", "Jake Rogers", "Zach Thompson", "Jeff Brigham", "Ezequiel Durán", "Caleb Freeman", "Tyler Heineman", "Matt Krook", "Angel Perdomo", "Geoff Hartlieb", "Geoff Hartlieb", "Geoff Hartlieb", "Ty Adcock", "Vinny Capra", "Blas Castano", "Xzavion Curry", "Yilber Díaz", "José Espada", "Robert Gasser", "Austin Hedges", "Drey Jameson", "Korey Lee", "Jack Little", "Chas McCormick", "Michael Mercado", "Tyler Owens", "Jhonny Pereda", "Carson Ragsdale", "Christian Roa", "Jesse Scholtens", "Drew Sommers", "Weston Wilson", "Randy Wynne", "Hayden Harris", "Luke Little", "Christian Montes De Oca", "Cody Poteet", "Robert Stock", "Philip Abner", "Oswald Peraza", "Jose Trevino", "José Urquidy", "Robinson Piña", "Robinson Piña", "Robinson Piña", "Tucker Barnhart", "Cody Bolton", "Vidal Bruján", "Ryan Burr", "Brett de Geus", "Ryan Fitzgerald", "José Herrera", "Scott Kingery", "Willie MacIver", "Kyle Nelson", "Nick Raquet", "Jacob Stallings", "Rowdy Tellez", "Touki Toussaint", "Will Wilson", "Niko Kavadas", "Casey Kelly", "Tomás Nido", "Adam Ottavino", "Reiver Sanmartin", "Jhonathan Díaz", "José Quijada", "John Rooney", "Andrew Walters", "Garrett Acton", "Jacob Amaya", "Hunter Barco", "Alec Burleson", "José Caballero", "Willi Castro", "Kody Clemens", "Logan Davidson", "Nate Eaton", "Kyle Farmer", "J.P. France", "Lucas Gilbreath", "Dom Hamel", "Garrett Hampson", "Nolan Hoffman", "Cooper Hummel", "Alex Jackson", "Travis Jankowski", "Alex Lange", "Luke Maile", "Miles Mastrobuoni", "Jorge Mateo", "Reese McGuire", "Austin Nola", "Jake Palisch", "Logan Porter", "Pablo Reyes", "Leo Rivas", "Emmanuel Rivera", "Amed Rosario", "César Salazar", "Ali Sánchez", "Gary Sánchez", "Anthony Seigler", "Michael Stefanic", "Abraham Toro", "Alan Trejo", "Jared Triolo", "Tyler Wade", "Cole Wilcox", "Nathan Wiles", "Mike Yastrzemski", "Isiah Kiner-Falefa", "Jonathan Pintaro", "Jayvien Sandridge", "Austin Slater", "Luis Torrens", "Carlos Durán", "Nicky Lopez", "Zach McKinstry", "Jared Young"
+])]; // etc.
+
+    // Populate datalist
+    const dataList = document.getElementById("pitchers");
+    allPitchers.forEach(name => {
+      let option = document.createElement("option");
+      option.value = name;
+      dataList.appendChild(option);
+    });
+
+    // Build answer boxes
+    const answersDiv = document.getElementById("answers");
+    metsPitchers.forEach(() => {
+      const div = document.createElement("div");
+      div.className = "name-box";
+      div.textContent = "";
+      answersDiv.appendChild(div);
+    });
+
+    // game state & counters
+    let correct = 0;
+    let total = 0;
+    let wrong = 0;
+    const guessed = new Set();
+
+    // timer state
+    let timerStarted = false;
+    let timerStart = 0;
+    let timerInterval = null;
+
+    function normalize(str) {
+      return str.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+    }
+
+    // helper: format mm:ss
+    function formatTime(ms) {
+      const s = Math.floor(ms / 1000);
+      const mm = String(Math.floor(s / 60)).padStart(2, '0');
+      const ss = String(s % 60).padStart(2, '0');
+      return `${mm}:${ss}`;
+    }
+
+    // start timer (first guess)
+    function startTimerIfNeeded() {
+      if (timerStarted) return;
+      timerStarted = true;
+      timerStart = Date.now();
+      timerInterval = setInterval(() => {
+        const elapsed = Date.now() - timerStart;
+        document.getElementById('timer').textContent = formatTime(elapsed);
+      }, 500);
+    }
+
+    // show short feedback message
+    function showMessage(text, kind) {
+      const el = document.getElementById('message');
+      el.textContent = text;
+      el.className = kind === 'good' ? 'msg-good' : 'msg-bad';
+    }
+
+    function handleGuess() {
+      const input = document.getElementById("guessBox");
+      const guess = input.value.trim();
+      input.value = "";
+      if (!guess) return;
+
+      // start timer on first guess
+      startTimerIfNeeded();
+
+      total++;
+      const normGuess = normalize(guess);
+      const normMets = metsPitchers.map(normalize);
+
+      if (normMets.includes(normGuess)) {
+        if (guessed.has(normGuess)) {
+          // already guessed that Mets name
+          showMessage("Already guessed.", "bad");
+        } else {
+          // correct new Mets name
+          guessed.add(normGuess);
+          correct++;
+          const index = normMets.indexOf(normGuess);
+          document.getElementsByClassName("name-box")[index].textContent = metsPitchers[index];
+          showMessage("Correct!", "good");
+        }
+      } else {
+        // wrong guess (not a Mets pitcher or not in list)
+        wrong++;
+        showMessage("Try again.", "bad");
+      }
+
+      // update counters in UI
+      document.getElementById('total').textContent = total;
+      document.getElementById('correct').textContent = correct;
+      document.getElementById('wrong').textContent = wrong;
+
+      // win check
+      if (correct === metsPitchers.length) {
+        if (timerInterval) clearInterval(timerInterval);
+        endGame();
+      }
+    }
+
+    document.getElementById("guessButton").addEventListener("click", handleGuess);
+    document.getElementById("guessBox").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        handleGuess();
+      }
+    });
+
+    document.getElementById("giveUpButton").addEventListener("click", () => {
+      const boxes = document.getElementsByClassName("name-box");
+      metsPitchers.forEach((name, i) => {
+        boxes[i].textContent = name;
+      });
+      endGame();
+    });
+
+    function endGame() {
+      // stop timer
+      if (timerInterval) clearInterval(timerInterval);
+
+      // compute elapsed time
+      const elapsedMs = timerStarted ? (Date.now() - timerStart) : 0;
+      const elapsedStr = formatTime(elapsedMs);
+
+      // show end screen and final stats
+      document.getElementById("endScreen").style.display = "block";
+      document.getElementById("stats").textContent =
+        `You named ${correct} correct out of ${metsPitchers.length}. Total guesses: ${total}. Time: ${elapsedStr}.`;
+    }
+
+  </script>
+</body>
+</html>
